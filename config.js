@@ -12,7 +12,10 @@ const defaults = Object.freeze({
 
 function loadConfig(file = process.env.BRIEF_CONFIG || "brief.config.json") {
   const path = resolve(file);
-  const { defaultProject, projects, locale } = JSON.parse(readFileSync(path, "utf8"));
+  return parseConfig(JSON.parse(readFileSync(path, "utf8")), dirname(path));
+}
+
+function parseConfig({ defaultProject, projects, locale }, assetRoot) {
   if (!projects || !Object.hasOwn(projects, defaultProject)) throw Error("defaultProject must match a key in projects.");
   const defaultLocale = resolveLocale(locale);
   const list = new Map();
@@ -47,12 +50,12 @@ function loadConfig(file = process.env.BRIEF_CONFIG || "brief.config.json") {
       sections: [...new Set(selected)], limits,
       theme: {
         ...theme,
-        background: theme.background ? resolve(dirname(path), theme.background) : null,
-        fontFiles: theme.fontFiles.map(file => resolve(dirname(path), file)),
+        background: theme.background ? resolve(assetRoot, theme.background) : null,
+        fontFiles: theme.fontFiles.map(file => resolve(assetRoot, file)),
       },
     });
   }
   return { defaultProject, projects: list };
 }
 
-module.exports = { loadConfig, sections };
+module.exports = { loadConfig, parseConfig, sections };

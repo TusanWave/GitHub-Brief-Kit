@@ -10,6 +10,10 @@ Generate a brief locally, download it from GitHub Actions, or request it from a 
 
 ![English project brief generated for Node.js](docs/example.png)
 
+## Desktop app
+
+Open the latest successful [Desktop packages](https://github.com/TusanWave/GitHub-Brief-Kit/actions/workflows/desktop.yml) run and download the package for your system from **Artifacts**. On macOS, extract the ZIP and open the app. On Windows, run the .exe. On Linux, make the .AppImage executable and run it. The app supports repository selection, an in-window poster preview, and native save dialogs. The builds are unsigned.
+
 ## Quick start
 
 Install [Node.js 22 or later](https://nodejs.org/). From the project folder:

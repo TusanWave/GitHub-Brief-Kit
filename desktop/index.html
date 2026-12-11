@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'">
+<title>GitHub Brief Kit</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="identity"><span class="mark" aria-hidden="true"></span><h1>GitHub Brief Kit</h1></div>
+    <label><span data-label="language">语言</span>
+      <select name="language" form="brief"><option value="zh-CN">简体中文</option><option value="en">English</option></select>
+    </label>
+  </header>
+  <div class="workspace">
+    <form id="brief">
+      <h2 data-label="setup">生成设置</h2>
+      <label><span data-label="repo">GitHub 仓库</span><input name="repo" placeholder="owner/repo" value="nodejs/node" required></label>
+      <label><span data-label="report">报告内容</span>
+        <select name="preset">
+          <option value="BR" data-label="full">综合简报</option>
+          <option value="PR" data-label="pulls">PR 动态</option>
+          <option value="IS" data-label="issues">Issues 动态</option>
+          <option value="RL" data-label="releases">版本更新</option>
+          <option value="OV" data-label="overview">项目概览</option>
+          <option value="PI" data-label="about">项目信息</option>
+          <option value="custom" data-label="customCommand">自定义范围</option>
+        </select>
+      </label>
+      <label id="command-row" hidden><span data-label="command">简报指令</span><input name="command" value="BR IS RL"><small>BR · BR IS RL · PR M 3 · OV</small></label>
+      <details>
+        <summary data-label="customize">自定义</summary>
+        <label><span data-label="brand">项目名</span><input name="brand"></label>
+        <label><span data-label="timezone">时区</span><input name="timeZone" value="UTC"></label>
+        <label><span data-label="background">背景图片</span><input name="background" type="file" accept="image/png,image/jpeg"></label>
+        <label><span data-label="font">字体文件</span><input name="font" type="file" accept=".ttf,.otf"></label>
+        <label><span data-label="fontFamily">字体家族名称</span><input name="fontFamily" placeholder="Noto Serif SC"></label>
+        <label><span data-label="blur">玻璃模糊</span><input name="blur" type="range" min="0" max="24" value="8"></label>
+        <label><span data-label="token">GitHub 读取令牌（选填）</span><input name="githubToken" type="password" autocomplete="off"></label>
+      </details>
+      <button type="submit" data-label="generate">生成简报</button>
+      <p role="status" id="status"></p>
+    </form>
+    <section class="result" aria-labelledby="preview-title">
+      <h2 id="preview-title" data-label="preview">成品预览</h2>
+      <div id="empty"><div class="paper" aria-hidden="true"><i></i><i></i><i></i></div><p data-label="empty">生成的海报和文案会显示在这里</p></div>
+      <div id="output" hidden>
+        <div class="downloads">
+          <button type="button" id="png" data-label="png">保存海报</button>
+          <button type="button" id="txt" data-label="txt">保存文案</button>
+        </div>
+        <img id="preview" alt="Poster preview">
+        <textarea id="caption" rows="8" readonly aria-label="Caption"></textarea>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -10,7 +10,11 @@ GitHub Brief Kit 实时读取 PR、Issues、版本更新和仓库统计，生成
 
 ![GitHub Brief Kit 中文生成示例](docs/example.zh-CN.png)
 
-[本地生成](#本地生成) · [GitHub Actions](#github-actions) · [QQ 机器人](#qq-机器人) · [自定义](#自定义)
+[桌面版](#桌面版) · [本地生成](#本地生成) · [GitHub Actions](#github-actions) · [QQ 机器人](#qq-机器人) · [自定义](#自定义)
+
+## 桌面版
+
+打开 [Desktop packages](https://github.com/TusanWave/GitHub-Brief-Kit/actions/workflows/desktop.yml) 中最近一次成功运行，从 **Artifacts** 下载对应系统的包。macOS 解压后打开应用，Windows 运行 .exe，Linux 给 .AppImage 添加执行权限后运行。桌面窗口内可选择报告、预览海报，并使用系统保存窗口导出。构建产物未签名。
 
 ## 本地生成
 

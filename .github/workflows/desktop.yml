@@ -1,0 +1,41 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, arch: arm64, artifact: mac-arm64, extension: zip }
+          - { os: macos-latest, arch: x64, artifact: mac-x64, extension: zip }
+          - { os: windows-latest, arch: x64, artifact: windows-x64, extension: exe }
+          - { os: ubuntu-latest, arch: x64, artifact: linux-x64, extension: AppImage }
+    runs-on: ${{ matrix.os }}
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --prefix desktop/build-tools
+      - run: node desktop/build-tools/package-app.js ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GitHub-Brief-Kit-${{ matrix.artifact }}
+          path: dist/desktop/*.${{ matrix.extension }}
+          if-no-files-found: error

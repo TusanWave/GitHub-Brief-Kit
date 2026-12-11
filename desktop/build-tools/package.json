@@ -1,0 +1,9 @@
+{
+  "name": "github-brief-kit-desktop-build",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  }
+}
