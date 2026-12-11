@@ -9,55 +9,91 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<main>
-  <header>
-    <div class="identity"><span class="mark" aria-hidden="true"></span><h1>GitHub Brief Kit</h1></div>
-    <label><span data-label="language">语言</span>
-      <select name="language" form="brief"><option value="zh-CN">简体中文</option><option value="en">English</option></select>
-    </label>
-  </header>
-  <div class="workspace">
-    <form id="brief">
-      <h2 data-label="setup">生成设置</h2>
-      <label><span data-label="repo">GitHub 仓库</span><input name="repo" placeholder="owner/repo" value="nodejs/node" required></label>
-      <label><span data-label="report">报告内容</span>
-        <select name="preset">
-          <option value="BR" data-label="full">综合简报</option>
-          <option value="PR" data-label="pulls">PR 动态</option>
-          <option value="IS" data-label="issues">Issues 动态</option>
-          <option value="RL" data-label="releases">版本更新</option>
-          <option value="OV" data-label="overview">项目概览</option>
-          <option value="PI" data-label="about">项目信息</option>
-          <option value="custom" data-label="customCommand">自定义范围</option>
-        </select>
-      </label>
-      <label id="command-row" hidden><span data-label="command">简报指令</span><input name="command" value="BR IS RL"><small>BR · BR IS RL · PR M 3 · OV</small></label>
-      <details>
-        <summary data-label="customize">自定义</summary>
-        <label><span data-label="brand">项目名</span><input name="brand"></label>
-        <label><span data-label="timezone">时区</span><input name="timeZone" value="UTC"></label>
-        <label><span data-label="background">背景图片</span><input name="background" type="file" accept="image/png,image/jpeg"></label>
-        <label><span data-label="font">字体文件</span><input name="font" type="file" accept=".ttf,.otf"></label>
-        <label><span data-label="fontFamily">字体家族名称</span><input name="fontFamily" placeholder="Noto Serif SC"></label>
-        <label><span data-label="blur">玻璃模糊</span><input name="blur" type="range" min="0" max="24" value="8"></label>
-        <label><span data-label="token">GitHub 读取令牌（选填）</span><input name="githubToken" type="password" autocomplete="off"></label>
-      </details>
-      <button type="submit" data-label="generate">生成简报</button>
-      <p role="status" id="status"></p>
-    </form>
-    <section class="result" aria-labelledby="preview-title">
-      <h2 id="preview-title" data-label="preview">成品预览</h2>
-      <div id="empty"><div class="paper" aria-hidden="true"><i></i><i></i><i></i></div><p data-label="empty">生成的海报和文案会显示在这里</p></div>
-      <div id="output" hidden>
-        <div class="downloads">
-          <button type="button" id="png" data-label="png">保存海报</button>
-          <button type="button" id="txt" data-label="txt">保存文案</button>
-        </div>
-        <img id="preview" alt="Poster preview">
-        <textarea id="caption" rows="8" readonly aria-label="Caption"></textarea>
+<header class="toolbar">
+  <div class="identity"><img src="icon.png" alt=""><h1>GitHub Brief Kit</h1></div>
+  <nav class="segments navigation" aria-label="页面">
+    <button type="button" data-page="workspace" data-label="workspace" aria-pressed="true">工作台</button>
+    <button type="button" data-page="previewPage" data-label="preview">成品预览</button>
+    <button type="button" data-page="settings" data-label="settings">设置</button>
+  </nav>
+  <button type="button" id="quick-save" class="quick-save" aria-label="保存海报" title="保存海报" disabled><span aria-hidden="true">↓</span></button>
+</header>
+<form id="brief">
+  <main>
+    <section id="workspace">
+      <fieldset class="segments scope">
+        <legend class="sr-only" data-label="report">报告内容</legend>
+        <label><input type="radio" name="scope" value="BR" checked><span data-label="full">综合简报</span></label>
+        <label><input type="radio" name="scope" value="activity"><span data-label="activity">仓库动态</span></label>
+        <label><input type="radio" name="scope" value="project"><span data-label="project">项目资料</span></label>
+      </fieldset>
+      <div class="group">
+        <label class="row"><span data-label="repo">GitHub 仓库</span><input name="repo" placeholder="owner/repo" value="nodejs/node" required></label>
+        <label class="row"><span data-label="brand">项目名</span><input name="brand" placeholder="nodejs/node" data-placeholder="brandPlaceholder"></label>
+      </div>
+      <div class="group">
+        <label class="row" id="activity-row" hidden><span data-label="report">报告内容</span>
+          <select name="activity">
+            <option value="PR" data-label="pulls">PR 动态</option>
+            <option value="IS" data-label="issues">Issues 动态</option>
+            <option value="RL" data-label="releases">版本更新</option>
+          </select>
+        </label>
+        <label class="row" id="project-row" hidden><span data-label="report">报告内容</span>
+          <select name="project">
+            <option value="OV" data-label="overview">项目概览</option>
+            <option value="PI" data-label="about">项目信息</option>
+          </select>
+        </label>
+        <label class="row" id="count-row" hidden><span data-label="count">条目数量</span><input type="number" name="count" min="1" max="7" value="3"></label>
+        <label class="row"><span data-label="locale">简报语言</span><select name="locale">
+          <option value="zh-CN">简体中文</option><option value="en">English</option>
+        </select></label>
+        <label class="row"><span data-label="timezone">时区</span><input name="timeZone" value="UTC"></label>
+      </div>
+      <div class="group">
+        <label class="row file"><span data-label="background">海报背景</span><input name="background" type="file" accept="image/png,image/jpeg"></label>
+        <label class="row"><span data-label="blur">玻璃模糊</span>
+          <span class="slider"><input name="blur" type="range" min="0" max="24" value="8"><output id="blur-value">8</output></span>
+        </label>
       </div>
     </section>
-  </div>
-</main>
+
+    <section id="previewPage" hidden>
+      <div class="preview-empty group" id="empty"><p data-label="empty">生成的海报和文案会显示在这里</p></div>
+      <div id="output" hidden>
+        <section class="group preview-group">
+          <div class="section-title"><h2 data-label="poster">海报</h2><button type="button" id="png" data-label="png">保存海报</button></div>
+          <div class="preview-image"><img id="preview" alt="Poster preview" data-alt="poster"></div>
+        </section>
+        <section class="group preview-group">
+          <div class="section-title"><h2 id="caption-title" data-label="caption">文案</h2><button type="button" id="txt" data-label="txt">保存文案</button></div>
+          <textarea id="caption" rows="6" readonly aria-labelledby="caption-title"></textarea>
+        </section>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <div class="group">
+        <label class="row"><span data-label="language">界面语言</span><select name="language">
+          <option value="zh-CN">简体中文</option><option value="en">English</option>
+        </select></label>
+        <label class="row"><span data-label="customize">自定义指令</span><input name="command" placeholder="BR IS RL · PR M 3"></label>
+      </div>
+      <div class="group">
+        <label class="row file"><span data-label="font">字体文件</span><input name="font" type="file" accept=".ttf,.otf"></label>
+        <label class="row"><span data-label="fontFamily">字体家族名称</span><input name="fontFamily" placeholder="Noto Serif SC"></label>
+      </div>
+      <div class="group">
+        <label class="row"><span data-label="token">GitHub 读取令牌</span><input name="githubToken" type="password" autocomplete="off" data-placeholder="optional" placeholder="选填"></label>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p role="status" id="status" aria-live="polite"></p>
+    <button type="submit" id="generate" data-label="generate">生成简报</button>
+  </footer>
+</form>
 </body>
 </html>

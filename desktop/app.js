@@ -1,16 +1,26 @@
 const labels = {
   en: {
-    setup: "Settings", preview: "Preview", saved: "File saved.", language: "Language", repo: "GitHub repository", command: "Brief command", report: "Report", full: "Project brief", pulls: "Pull requests", issues: "Issues", releases: "Release notes", overview: "Overview", about: "Project information", customCommand: "Custom selection", customize: "Customize",
-    brand: "Project name", timezone: "Time zone", background: "Background image", font: "Font file",
-    fontFamily: "Font family name", blur: "Glass blur", token: "GitHub read token (optional)",
+    workspace: "Workspace", preview: "Preview", settings: "Settings", saved: "File saved.",
+    language: "Interface language", locale: "Brief language", repo: "GitHub repository", count: "Items",
+    customize: "Custom command", report: "Report", full: "Project brief", activity: "Repository activity",
+    project: "Project details", pulls: "Pull requests", issues: "Issues", releases: "Release notes",
+    overview: "Overview", about: "About the project", caption: "Caption", poster: "Poster",
+    brand: "Project name", brandPlaceholder: "Use repository name", timezone: "Time zone",
+    background: "Poster background", font: "Font file", fontFamily: "Font family name",
+    blur: "Glass blur", token: "GitHub read token", optional: "Optional",
     generate: "Generate brief", empty: "The poster and caption will appear here.", png: "Save poster",
     txt: "Save caption", working: "Fetching GitHub data and rendering…", done: "Brief ready.",
     size: "Choose files totaling no more than 30 MB.", error: "Generation failed.",
   },
   "zh-CN": {
-    setup: "生成设置", preview: "成品预览", saved: "文件已保存。", language: "语言", repo: "GitHub 仓库", command: "简报指令", report: "报告内容", full: "综合简报", pulls: "PR 动态", issues: "Issues 动态", releases: "版本更新", overview: "项目概览", about: "项目信息", customCommand: "自定义范围", customize: "自定义",
-    brand: "项目名", timezone: "时区", background: "背景图片", font: "字体文件",
-    fontFamily: "字体家族名称", blur: "玻璃模糊", token: "GitHub 读取令牌（选填）",
+    workspace: "工作台", preview: "成品预览", settings: "设置", saved: "文件已保存。",
+    language: "界面语言", locale: "简报语言", repo: "GitHub 仓库", count: "条目数量",
+    customize: "自定义指令", report: "报告内容", full: "综合简报", activity: "仓库动态",
+    project: "项目资料", pulls: "PR 动态", issues: "Issues 动态", releases: "版本更新",
+    overview: "项目概览", about: "项目信息", caption: "文案", poster: "海报",
+    brand: "项目名", brandPlaceholder: "使用仓库名", timezone: "时区",
+    background: "海报背景", font: "字体文件", fontFamily: "字体家族名称",
+    blur: "玻璃模糊", token: "GitHub 读取令牌", optional: "选填",
     generate: "生成简报", empty: "生成的海报和文案会显示在这里", png: "保存海报",
     txt: "保存文案", working: "正在读取 GitHub 并生成海报…", done: "简报已生成。",
     size: "所选文件合计不能超过 30 MB。", error: "生成失败。",
@@ -19,15 +29,51 @@ const labels = {
 const form = document.querySelector("form");
 const status = document.querySelector("#status");
 const language = form.elements.language;
-const button = form.querySelector("button");
+const button = document.querySelector("#generate");
+const quickSave = document.querySelector("#quick-save");
+const pages = document.querySelectorAll("[data-page]");
 let previewUrl;
+
+if (window.brief.platform === "darwin") document.body.classList.add("macos");
+
+function showPage(page) {
+  for (const tab of pages) {
+    const active = tab.dataset.page === page;
+    tab.setAttribute("aria-pressed", String(active));
+    document.getElementById(tab.dataset.page).hidden = !active;
+  }
+  document.querySelector("main").scrollTop = 0;
+}
+
+function displayStatus(text, state = "info") {
+  status.textContent = text;
+  status.dataset.state = state;
+}
+
 function updateLanguage() {
   document.documentElement.lang = language.value;
-  for (const label of document.querySelectorAll("[data-label]")) label.textContent = labels[language.value][label.dataset.label];
+  const msg = labels[language.value];
+  for (const label of document.querySelectorAll("[data-label]")) label.textContent = msg[label.dataset.label];
+  for (const input of document.querySelectorAll("[data-placeholder]")) input.placeholder = msg[input.dataset.placeholder];
+  document.querySelector("#preview").alt = msg.poster;
+  quickSave.title = msg.png;
+  quickSave.setAttribute("aria-label", msg.png);
 }
+
 language.addEventListener("change", updateLanguage);
-form.elements.preset.addEventListener("change", () => {
-  document.querySelector("#command-row").hidden = form.elements.preset.value !== "custom";
+for (const tab of pages) tab.addEventListener("click", () => showPage(tab.dataset.page));
+for (const scope of form.elements.scope) scope.addEventListener("change", () => {
+  const value = form.elements.scope.value;
+  document.querySelector("#activity-row").hidden = value !== "activity";
+  document.querySelector("#count-row").hidden = value !== "activity";
+  document.querySelector("#project-row").hidden = value !== "project";
+  form.elements.count.disabled = value !== "activity";
+});
+form.elements.count.disabled = true;
+form.elements.blur.addEventListener("input", () => {
+  const slider = form.elements.blur;
+  document.querySelector("#blur-value").value = slider.value;
+  slider.style.setProperty("--level", (100 * Number(slider.value) / Number(slider.max)) + "%");
 });
 
 function fileData(file) {
@@ -42,20 +88,24 @@ function fileData(file) {
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
+  if (button.disabled) return;
   const data = new FormData(form);
   const msg = labels[language.value];
   const background = data.get("background");
   const font = data.get("font");
   if (background.size + font.size > 30 * 1024 * 1024) {
-    status.textContent = msg.size;
+    displayStatus(msg.size, "error");
     return;
   }
+  const scope = data.get("scope");
+  const command = data.get("command").trim() || (scope === "activity" ? data.get("activity") + " " + data.get("count")
+    : scope === "project" ? data.get("project") : scope);
   button.disabled = true;
-  status.textContent = msg.working;
+  displayStatus(msg.working);
   try {
     const result = await window.brief.generate({
-      repo: data.get("repo").trim(), name: data.get("brand").trim(), command: data.get("preset") === "custom" ? data.get("command").trim() : data.get("preset"),
-      locale: language.value, timeZone: data.get("timeZone").trim(), blur: Number(data.get("blur")),
+      repo: data.get("repo").trim(), name: data.get("brand").trim(), command,
+      locale: data.get("locale"), timeZone: data.get("timeZone").trim(), blur: Number(data.get("blur")),
       githubToken: data.get("githubToken").trim(), background: await fileData(background),
       font: await fileData(font), fontFamily: data.get("fontFamily"),
     });
@@ -67,21 +117,24 @@ form.addEventListener("submit", async event => {
     document.querySelector("#caption").value = result.caption;
     document.querySelector("#output").hidden = false;
     document.querySelector("#empty").hidden = true;
-    status.textContent = msg.done;
+    quickSave.disabled = false;
+    displayStatus(labels[language.value].done);
+    showPage("previewPage");
   } catch (error) {
-    status.textContent = msg.error + " " + error.message;
+    displayStatus(labels[language.value].error + " " + error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, ""), "error");
   } finally {
     button.disabled = false;
   }
 });
 
-for (const type of ["png", "txt"]) {
-  document.getElementById(type).addEventListener("click", async () => {
-    const messages = labels[language.value];
-    try {
-      if (await window.brief.save(type)) status.textContent = messages.saved;
-    } catch (error) {
-      status.textContent = error.message;
-    }
-  });
+async function save(type) {
+  try {
+    if (await window.brief.save(type)) displayStatus(labels[language.value].saved);
+  } catch (error) {
+    displayStatus(error.message, "error");
+  }
 }
+document.querySelector("#png").addEventListener("click", () => save("png"));
+document.querySelector("#txt").addEventListener("click", () => save("txt"));
+quickSave.addEventListener("click", () => save("png"));
+updateLanguage();

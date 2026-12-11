@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, net } = require("electron");
 const { mkdtemp, writeFile, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
@@ -30,8 +30,8 @@ async function generate(input) {
     const scope = selectCommand(input.command, config);
     if (!scope || scope.help) throw Error("Use a report command such as BR, BR IS RL, or PR M 3.");
     const reporter = createReporter(config.projects.get(scope.project), { githubToken: input.githubToken || undefined });
-    const report = await reporter.fetchReport(fetch, scope);
-    const png = await reporter.poster(report);
+    const report = await reporter.fetchReport(net.fetch, scope);
+    const png = await reporter.poster(report, net.fetch);
     return { caption: reporter.caption(report), png: png.toString("base64") };
   } finally {
     await rm(dir, { force: true, recursive: true });
@@ -45,8 +45,9 @@ let busy = false;
 
 function createWindow() {
   window = new BrowserWindow({
-    width: 1180, height: 830, minWidth: 650, minHeight: 560,
-    backgroundColor: "#111723", show: false, icon: join(__dirname, "icon.png"),
+    width: 860, height: 720, minWidth: 525, minHeight: 490,
+    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 15, y: 22 } } : {}),
+    backgroundColor: "#1e2122", show: false, icon: join(__dirname, "icon.png"),
     webPreferences: {
       preload: join(__dirname, "preload.js"),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
