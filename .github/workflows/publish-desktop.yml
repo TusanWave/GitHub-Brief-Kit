@@ -58,7 +58,8 @@ jobs:
           mac_arm=(packages/*mac*arm64.zip)
           mac_intel=(packages/*mac*x64.zip)
           windows=(packages/*win*x64.exe)
-          linux=(packages/*linux*x64.AppImage)
+          linux=(packages/*linux*x64.AppImage packages/*linux*x86_64.AppImage)
+          ls -lh packages
           [[ ${#mac_arm[@]} == 1 && ${#mac_intel[@]} == 1 && ${#windows[@]} == 1 && ${#linux[@]} == 1 ]]
           assets=("${mac_arm[@]}" "${mac_intel[@]}" "${windows[@]}" "${linux[@]}")
           sha256sum "${assets[@]}" | sed 's@  packages/@  @' > packages/SHA256SUMS.txt
@@ -72,7 +73,7 @@ jobs:
           - **macOS (Apple Silicon)** — `mac-arm64.zip`
           - **macOS (Intel)** — `mac-x64.zip`
           - **Windows (64-bit)** — `win-x64.exe`
-          - **Linux (x86-64)** — `linux-x64.AppImage`
+          - **Linux (x86-64)** — `linux-x86_64.AppImage`
 
           双击打开桌面应用，选择仓库、语言和报告范围，然后预览并保存海报与文案。Linux 需先为 AppImage 添加执行权限。
 
