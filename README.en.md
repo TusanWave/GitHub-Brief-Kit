@@ -91,9 +91,37 @@ Asset paths are relative to the configuration file. Locale settings apply to gen
 
 ## QQ bot deployment
 
-The webhook can run on [Tencent CloudBase](README.md#部署到-qq) or any Node.js host with a public HTTPS endpoint. Set `QQ_APP_ID`, `QQ_APP_SECRET`, and `QQ_GROUP_OPENIDS` (comma-separated group IDs). Set `BRIEF_CONFIG` if the config has a different path. Run `npm start` and forward HTTPS to port 9000, or configure `PORT`.
+Create a bot in the [QQ developer console](https://q.qq.com/qqbot/), get its AppID and AppSecret from developer settings, and add it to the test group. Complete the local repository configuration first.
 
-For a container deployment:
+### CloudBase
+
+1. Create a Tencent CloudBase environment and copy its environment ID.
+2. Save the required values to a local `.env.local` file. If you already know the group OpenIDs, set `QQ_GROUP_OPENIDS` instead of the setup code.
+
+   ```sh
+   CLOUDBASE_ENV=your-environment-id
+   CLOUDBASE_ROUTE=/github-brief
+   QQ_APP_ID=your-bot-app-id
+   QQ_APP_SECRET=your-bot-secret
+   QQ_SETUP_CODE=your-random-one-time-code
+   # QQ_GROUP_OPENIDS=your-group-open-id
+   # GITHUB_TOKEN=optional-github-read-token
+   ```
+
+3. Load the variables and deploy. Follow the CloudBase CLI authorization prompt if it appears.
+
+   ```sh
+   set -a
+   . ./.env.local
+   set +a
+   npm run deploy:cloudbase
+   ```
+
+4. In the CloudBase HTTP gateway, copy the public HTTPS URL for the function's route. Then complete the shared QQ callback setup below. CloudBase charges depend on your plan and usage.
+
+### Node.js or Docker
+
+Use the same bot and group variables above. Set `BRIEF_CONFIG` if the configuration file is outside the default path. Run `npm start` in the project folder, or start a container:
 
 ```sh
 docker build -t github-brief-kit .
@@ -102,7 +130,13 @@ docker run --rm -p 9000:9000 --env-file .env.local \
   -v "$PWD:/config:ro" github-brief-kit
 ```
 
-Set the QQ callback URL in the QQ developer console and subscribe to `GROUP_AT_MESSAGE_CREATE`. In an allowed group, mention the bot and send `H` to see the commands or `BR` to request a brief. See the [QQ webhook documentation](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/interface-framework/event-emit.html).
+Forward a public HTTPS URL to the service port, which defaults to 9000. A GET request should return `{"ok":true,"service":"github-brief-kit"}`.
+
+### QQ callback setup and group test
+
+1. In the QQ developer console, set the public callback URL and subscribe to `GROUP_AT_MESSAGE_CREATE`. [QQ webhook documentation](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/interface-framework/event-emit.html)
+2. If you do not know the group OpenID, mention the bot and send `ID <one-time-code>`. Find `QQ_GROUP_OPENID` in the function, process, or container logs. Add it to `QQ_GROUP_OPENIDS` (comma-separated for multiple groups), remove the setup code, and redeploy or restart with the updated environment. When updating CloudBase, omit `CLOUDBASE_ROUTE` if the route already exists.
+3. In an allowed group, mention the bot and send `H` to test the text reply. Then send `BR` to test live GitHub data and PNG delivery. If the bot is silent, check the event subscription, the group allowlist, and the deployment logs.
 
 ## Contributing
 

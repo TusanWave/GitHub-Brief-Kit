@@ -10,6 +10,8 @@ GitHub Brief Kit 实时读取 PR、Issues、版本更新和仓库统计，生成
 
 ![GitHub Brief Kit 中文生成示例](docs/example.zh-CN.png)
 
+[本地生成](#本地生成) · [GitHub Actions](#github-actions) · [QQ 机器人](#qq-机器人) · [自定义](#自定义)
+
 ## 本地生成
 
 安装 Node.js 22 或更新版本。在项目目录执行：
@@ -20,11 +22,19 @@ cp brief.example.json brief.config.json
 npm run brief -- --locale zh-CN BR
 ```
 
+Windows PowerShell 中用 `Copy-Item brief.example.json brief.config.json` 复制配置。
+
 打开 `dist/brief.png` 和 `dist/caption.txt`。示例使用公开的 `nodejs/node`。修改 `brief.config.json` 中的 `repo` 即可换仓库。可以在 `projects` 下添加多个项目，例如 `app` 和 `backend`，再用 `npm run brief -- backend BR` 选择。用 `--out dist/backend` 可以指定输出目录。
 
 公开仓库可匿名读取。遇到 GitHub 限流时，可以通过进程环境提供 `GITHUB_TOKEN`。私有仓库需要具有目标仓库读取权限的令牌，且生成的图文会包含私有仓库内容。配置 QQ 群前请确认群成员有权查看。
 
-也可在 GitHub fork 中使用 **Actions → Generate a brief → Run workflow**，选择仓库和语言，再下载生成的海报及文案。
+## GitHub Actions
+
+1. Fork 这个项目。打开 fork 的 **Actions** 页面，有启用提示时先启用工作流。
+2. 选择 **Generate a brief → Run workflow**。填入目标仓库 `owner/repo`、语言（中文选 `zh-CN`）和指令（如 `BR IS RL`）。
+3. 工作流结束后打开本次运行，从 **Artifacts** 下载 `github-brief`，解压即可看到 PNG 和文案。
+
+默认工作流适用于公开仓库。需要自定义外观时，把可公开的主题和相对路径资源放进 fork，修改 `brief.example.json` 里的主题。
 
 ## 自定义
 
@@ -72,9 +82,13 @@ npm run brief -- --locale zh-CN BR
 
 命令不区分大小写。在 QQ 群里先 @ 机器人，再输入指令。多个仓库可以写成 `@机器人 backend BR`。
 
-## 部署到 QQ
+## QQ 机器人
 
-1. 在腾讯云 CloudBase 创建环境，准备一个可公网访问的 HTTPS HTTP 云函数路由。第一次运行 CLI 时按页面提示登录授权。
+先在 [QQ 开放平台](https://q.qq.com/qqbot/) 创建机器人，在开发设置取得 AppID 和 AppSecret，并将机器人加入要接收简报的群。完成上面的本地配置后，可以选择 CloudBase、自己的 Node.js 主机或 Docker 部署 Webhook。
+
+### CloudBase
+
+1. 创建腾讯云 CloudBase 环境，复制环境 ID。首次运行 CLI 时按页面提示登录授权。
 2. 将 QQ 应用 ID、AppSecret 和 CloudBase 环境 ID 设置为环境变量。密钥只通过本地环境和云函数环境变量传递。可把下列变量保存在本地 `.env.local`，然后执行下面的命令。请勿提交此文件。
 
    ```sh
@@ -100,6 +114,23 @@ npm run brief -- --locale zh-CN BR
 5. 在群里试 `@机器人 H`，再试 `@机器人 BR`。机器人先发文案，再发海报。部署成功后由云函数处理，电脑可以关机。
 
 程序会验证 QQ 的事件签名，并仅响应允许列表中的群。CloudBase 是否收费取决于你的套餐、额度和超额设置。
+
+### 自建 Node.js 或 Docker
+
+Node.js 主机完成本地配置后，载入上面的 `.env.local`，运行 `npm start`。Docker 可直接在项目目录运行：
+
+```sh
+docker build -t github-brief-kit .
+docker run --rm -p 9000:9000 --env-file .env.local \
+  -e BRIEF_CONFIG=/config/brief.config.json \
+  -v "$PWD:/config:ro" github-brief-kit
+```
+
+这两种方式都需要把你自己的公网 HTTPS 地址反向代理到服务端口（默认 `9000`）。用浏览器打开回调地址，服务就绪时会显示 `{"ok":true,"service":"github-brief-kit"}`。然后按 CloudBase 第 3–5 步配置 QQ 事件和验收。自建服务通过进程或容器日志读取群 OpenID，更新环境变量后重启进程或容器即可。
+
+### 群里没有回复
+
+先确认 `GROUP_AT_MESSAGE_CREATE` 已订阅，群 OpenID 在 `QQ_GROUP_OPENIDS` 里，并用 QQ 的 @ 菜单选中机器人。再发 `H` 测试事件和文字回复，随后用 `BR` 测试 GitHub 读取和图片上传。步骤失败时查看云函数日志、进程日志或 `docker logs`。
 
 ## 开发与验证
 
