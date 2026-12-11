@@ -1,8 +1,12 @@
 # GitHub Brief Kit
 
-[English](README.md)
+[English](README.md) · **简体中文**
 
-把 GitHub 仓库的动态变成可分享的 PNG 海报和配套文案。支持在电脑上手动生成，也能部署到腾讯云 CloudBase，通过 QQ 群指令按需生成。每次从 GitHub API 读取数据，整个流程无需 AI。
+**把 GitHub 仓库动态做成一份可直接分享的项目简报。**
+
+GitHub Brief Kit 实时读取 PR、Issues、版本更新和仓库统计，生成一张 PNG 海报和配套文案。每个仓库都可以独立选择栏目，并自定义背景、字体和液态玻璃卡片。
+
+支持本地生成、从 GitHub Actions 下载成品，也能在 QQ 群里用指令按需生成。提供中英文简报，整个流程无需 AI。
 
 ![GitHub Brief Kit 中文生成示例](docs/example.zh-CN.png)
 

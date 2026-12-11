@@ -1,8 +1,12 @@
 # GitHub Brief Kit
 
-[简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
-Turn a GitHub repository's pull requests, issues, releases, and stats into a glass-style PNG poster and a ready-to-share caption. Run it locally, generate a downloadable artifact in GitHub Actions, or let a QQ bot reply to commands on demand. The generator reads GitHub directly and runs without an AI service.
+**Turn GitHub activity into a brief people can read and share.**
+
+GitHub Brief Kit generates a PNG poster and a matching caption from live pull requests, issues, release notes, and repository stats. Choose the sections you want and customize the background, typography, and glass cards for each repository.
+
+Generate a brief locally, download it from GitHub Actions, or request it from a QQ group bot. Supports English and Simplified Chinese and runs without an AI service.
 
 ![English project brief generated for Node.js](docs/example.png)
 
