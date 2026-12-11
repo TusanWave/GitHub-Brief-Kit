@@ -1,0 +1,6 @@
+node_modules/
+dist/
+brief.config.json
+.env*
+custom/
+.DS_Store

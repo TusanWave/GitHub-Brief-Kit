@@ -1,0 +1,13 @@
+{
+  "name": "github-brief-kit",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "brief": "node cli.js",
+    "start": "node index.js",
+    "test": "node --test",
+    "deploy:cloudbase": "node scripts/deploy.js"
+  },
+  "dependencies": { "@resvg/resvg-wasm": "2.6.2" }
+}

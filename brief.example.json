@@ -1,0 +1,24 @@
+{
+  "defaultProject": "node",
+  "projects": {
+    "node": {
+      "repo": "nodejs/node",
+      "name": "Node.js",
+      "sections": ["PR", "IS", "RL", "OV", "PI"],
+      "limits": { "PR": 2, "IS": 2, "RL": 1 },
+      "theme": {
+        "timeZone": "Asia/Shanghai",
+        "background": null,
+        "fontFiles": [],
+        "titleFont": "Noto Serif SC",
+        "cardFont": "Noto Serif SC",
+        "brandFont": "Noto Sans SC",
+        "tint": "#182B46",
+        "page": "#111D36",
+        "blur": 8,
+        "radius": 25,
+        "glassOpacity": 0.24
+      }
+    }
+  }
+}
