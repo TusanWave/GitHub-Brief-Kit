@@ -28,8 +28,8 @@
         <label><input type="radio" name="scope" value="project"><span data-label="project">项目资料</span></label>
       </fieldset>
       <div class="group">
-        <label class="row"><span data-label="repo">GitHub 仓库</span><input name="repo" placeholder="owner/repo" value="nodejs/node" required></label>
-        <label class="row"><span data-label="brand">项目名</span><input name="brand" placeholder="nodejs/node" data-placeholder="brandPlaceholder"></label>
+        <label class="row"><span data-label="repo">GitHub 仓库</span><input name="repo" placeholder="owner/repo" value="nodejs/node" required aria-describedby="repo-help"></label>
+        <p id="repo-help" class="hint" data-label="repoHelp">可直接用示例生成，也可粘贴 GitHub 仓库链接。</p>
       </div>
       <div class="group">
         <label class="row" id="activity-row" hidden><span data-label="report">报告内容</span>
@@ -49,13 +49,6 @@
         <label class="row"><span data-label="locale">简报语言</span><select name="locale">
           <option value="zh-CN">简体中文</option><option value="en">English</option>
         </select></label>
-        <label class="row"><span data-label="timezone">时区</span><input name="timeZone" value="UTC"></label>
-      </div>
-      <div class="group">
-        <label class="row file"><span data-label="background">海报背景</span><input name="background" type="file" accept="image/png,image/jpeg"></label>
-        <label class="row"><span data-label="blur">玻璃模糊</span>
-          <span class="slider"><input name="blur" type="range" min="0" max="24" value="8"><output id="blur-value">8</output></span>
-        </label>
       </div>
     </section>
 
@@ -81,8 +74,22 @@
         <label class="row"><span data-label="customize">自定义指令</span><input name="command" placeholder="BR IS RL · PR M 3"></label>
       </div>
       <div class="group">
-        <label class="row file"><span data-label="font">字体文件</span><input name="font" type="file" accept=".ttf,.otf"></label>
-        <label class="row"><span data-label="fontFamily">字体家族名称</span><input name="fontFamily" placeholder="Noto Serif SC"></label>
+        <label class="row"><span data-label="brand">项目名</span><input name="brand" data-placeholder="brandPlaceholder"></label>
+        <label class="row"><span data-label="timezone">时区</span><input name="timeZone" value="UTC"></label>
+      </div>
+      <div class="group">
+        <label class="row file"><span data-label="background">海报背景</span><input name="background" type="file" accept="image/png,image/jpeg"></label>
+        <label class="row"><span data-label="blur">玻璃模糊</span>
+          <span class="slider"><input name="blur" type="range" min="0" max="24" value="8"><output id="blur-value">8</output></span>
+        </label>
+      </div>
+      <div class="group">
+        <label class="row"><span data-label="typeface">海报字体</span><select name="typeface">
+          <option value="built-in" data-label="bundled">内置思源字体</option>
+          <option value="custom" data-label="customFont">自定义字体</option>
+        </select></label>
+        <label class="row file custom-font" hidden><span data-label="font">字体文件</span><input name="font" type="file" accept=".ttf,.otf"></label>
+        <label class="row custom-font" hidden><span data-label="fontFamily">字体家族名称</span><input name="fontFamily" placeholder="Noto Serif SC"></label>
       </div>
       <div class="group">
         <label class="row"><span data-label="token">GitHub 读取令牌</span><input name="githubToken" type="password" autocomplete="off" data-placeholder="optional" placeholder="选填"></label>

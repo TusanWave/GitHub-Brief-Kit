@@ -12,7 +12,7 @@ Generate a brief locally, download it from GitHub Actions, or request it from a 
 
 ## Desktop app
 
-Download the package for your system from **Assets** on [GitHub Releases](https://github.com/TusanWave/GitHub-Brief-Kit/releases). On macOS, extract the ZIP and open the app. On Windows, run the .exe. On Linux, make the .AppImage executable and run it. The app supports repository selection, an in-window poster preview, and native save dialogs. The builds are unsigned.
+Download the package for your system from **Assets** on [GitHub Releases](https://github.com/TusanWave/GitHub-Brief-Kit/releases). On macOS, extract the ZIP and open the app. On Windows, run the .exe. On Linux, make the .AppImage executable and run it. On first launch, a public example repository and built-in Noto fonts are ready to use. Click Generate brief to preview and save the result, or paste your own GitHub repository URL. Custom fonts and backgrounds are under Settings. The builds are unsigned.
 
 ## Quick start
 

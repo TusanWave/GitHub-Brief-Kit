@@ -6,6 +6,11 @@ const { parseConfig } = require("../config");
 const { selectCommand } = require("../commands");
 const { createReporter } = require("../report");
 
+function normalizeRepo(value) {
+  const repo = value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "");
+  return repo.replace(/\.git$/i, "");
+}
+
 async function generate(input) {
   const dir = await mkdtemp(join(tmpdir(), "github-brief-desktop-"));
   try {
@@ -25,7 +30,7 @@ async function generate(input) {
     const config = parseConfig({
       defaultProject: "desktop",
       locale: input.locale,
-      projects: { desktop: { repo: input.repo, name: input.name || undefined, theme } },
+      projects: { desktop: { repo: normalizeRepo(input.repo), name: input.name || undefined, theme } },
     }, dir);
     const scope = selectCommand(input.command, config);
     if (!scope || scope.help) throw Error("Use a report command such as BR, BR IS RL, or PR M 3.");

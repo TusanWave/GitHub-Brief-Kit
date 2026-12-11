@@ -5,6 +5,7 @@ const labels = {
     customize: "Custom command", report: "Report", full: "Project brief", activity: "Repository activity",
     project: "Project details", pulls: "Pull requests", issues: "Issues", releases: "Release notes",
     overview: "Overview", about: "About the project", caption: "Caption", poster: "Poster",
+    repoHelp: "Try the example, or paste your GitHub repository URL.", typeface: "Poster font", bundled: "Built-in Noto fonts", customFont: "Custom font", fontNeeded: "Choose a file and enter its font family name.",
     brand: "Project name", brandPlaceholder: "Use repository name", timezone: "Time zone",
     background: "Poster background", font: "Font file", fontFamily: "Font family name",
     blur: "Glass blur", token: "GitHub read token", optional: "Optional",
@@ -18,6 +19,7 @@ const labels = {
     customize: "自定义指令", report: "报告内容", full: "综合简报", activity: "仓库动态",
     project: "项目资料", pulls: "PR 动态", issues: "Issues 动态", releases: "版本更新",
     overview: "项目概览", about: "项目信息", caption: "文案", poster: "海报",
+    repoHelp: "可直接用示例生成，也可粘贴 GitHub 仓库链接。", typeface: "海报字体", bundled: "内置思源字体", customFont: "自定义字体", fontNeeded: "请选择字体文件并填写字体家族名称。",
     brand: "项目名", brandPlaceholder: "使用仓库名", timezone: "时区",
     background: "海报背景", font: "字体文件", fontFamily: "字体家族名称",
     blur: "玻璃模糊", token: "GitHub 读取令牌", optional: "选填",
@@ -70,6 +72,9 @@ for (const scope of form.elements.scope) scope.addEventListener("change", () => 
   form.elements.count.disabled = value !== "activity";
 });
 form.elements.count.disabled = true;
+form.elements.typeface.addEventListener("change", () => {
+  for (const row of document.querySelectorAll(".custom-font")) row.hidden = form.elements.typeface.value !== "custom";
+});
 form.elements.blur.addEventListener("input", () => {
   const slider = form.elements.blur;
   document.querySelector("#blur-value").value = slider.value;
@@ -92,8 +97,13 @@ form.addEventListener("submit", async event => {
   const data = new FormData(form);
   const msg = labels[language.value];
   const background = data.get("background");
-  const font = data.get("font");
-  if (background.size + font.size > 30 * 1024 * 1024) {
+  const font = data.get("typeface") === "custom" ? data.get("font") : null;
+  if (font && (!font.size || !data.get("fontFamily").trim())) {
+    showPage("settings");
+    displayStatus(msg.fontNeeded, "error");
+    return;
+  }
+  if (background.size + (font?.size ?? 0) > 30 * 1024 * 1024) {
     displayStatus(msg.size, "error");
     return;
   }
@@ -107,7 +117,7 @@ form.addEventListener("submit", async event => {
       repo: data.get("repo").trim(), name: data.get("brand").trim(), command,
       locale: data.get("locale"), timeZone: data.get("timeZone").trim(), blur: Number(data.get("blur")),
       githubToken: data.get("githubToken").trim(), background: await fileData(background),
-      font: await fileData(font), fontFamily: data.get("fontFamily"),
+      font: font ? await fileData(font) : "", fontFamily: data.get("fontFamily"),
     });
     if (!result) return;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
