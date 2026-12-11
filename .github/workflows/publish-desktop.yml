@@ -1,0 +1,82 @@
+name: Publish desktop release
+
+on:
+  workflow_run:
+    workflows: [Desktop packages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Desktop packages run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify package run
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          data=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.conclusion == "success" and .head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/desktop.yml"' <<< "$data"
+          sha=$(jq -r '.head_sha' <<< "$data")
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$sha" --jq .content | base64 -d | jq -r '"v" + .version')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'id=%s\nsha=%s\ntag=%s\n' "$RUN_ID" "$sha" "$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: GitHub-Brief-Kit-*
+          merge-multiple: true
+          path: packages
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.run.outputs.id }}
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.run.outputs.sha }}
+          TAG: ${{ steps.run.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          mac_arm=(packages/*mac*arm64.zip)
+          mac_intel=(packages/*mac*x64.zip)
+          windows=(packages/*win*x64.exe)
+          linux=(packages/*linux*x64.AppImage)
+          [[ ${#mac_arm[@]} == 1 && ${#mac_intel[@]} == 1 && ${#windows[@]} == 1 && ${#linux[@]} == 1 ]]
+          assets=("${mac_arm[@]}" "${mac_intel[@]}" "${windows[@]}" "${linux[@]}")
+          sha256sum "${assets[@]}" | sed 's@  packages/@  @' > packages/SHA256SUMS.txt
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Increase package.json version for a new release."
+            exit 0
+          fi
+          gh release create "$TAG" "${assets[@]}" packages/SHA256SUMS.txt             -R "$GITHUB_REPOSITORY" --target "$SHA" --title "GitHub Brief Kit $TAG" --notes-file - <<'NOTES'
+          ## 下载 · Downloads
+
+          - **macOS (Apple Silicon)** — `mac-arm64.zip`
+          - **macOS (Intel)** — `mac-x64.zip`
+          - **Windows (64-bit)** — `win-x64.exe`
+          - **Linux (x86-64)** — `linux-x64.AppImage`
+
+          双击打开桌面应用，选择仓库、语言和报告范围，然后预览并保存海报与文案。Linux 需先为 AppImage 添加执行权限。
+
+          Open the desktop app, choose a repository, language, and report, then preview and save the PNG and caption. On Linux, first make the AppImage executable.
+
+          构建产物未签名。Unsigned builds. File checksums are in `SHA256SUMS.txt`.
+          NOTES

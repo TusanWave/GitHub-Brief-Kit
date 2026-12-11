@@ -14,7 +14,7 @@ GitHub Brief Kit 实时读取 PR、Issues、版本更新和仓库统计，生成
 
 ## 桌面版
 
-打开 [Desktop packages](https://github.com/TusanWave/GitHub-Brief-Kit/actions/workflows/desktop.yml) 中最近一次成功运行，从 **Artifacts** 下载对应系统的包。macOS 解压后打开应用，Windows 运行 .exe，Linux 给 .AppImage 添加执行权限后运行。桌面窗口内可选择报告、预览海报，并使用系统保存窗口导出。构建产物未签名。
+打开 [GitHub Releases](https://github.com/TusanWave/GitHub-Brief-Kit/releases)，在 **Assets** 中下载对应系统的包。macOS 解压后打开应用，Windows 运行 .exe，Linux 给 .AppImage 添加执行权限后运行。桌面窗口内可选择报告、预览海报，并使用系统保存窗口导出。构建产物未签名。
 
 ## 本地生成
 
