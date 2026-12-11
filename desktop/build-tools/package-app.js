@@ -1,14 +1,17 @@
-const { cpSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 const { tmpdir } = require("node:os");
+const { execFileSync } = require("node:child_process");
 const { build, Platform, Arch } = require("electron-builder");
 const tooling = require("./package.json");
 
 const root = resolve(__dirname, "../..");
 const stage = mkdtempSync(join(tmpdir(), "brief-desktop-"));
-const platform = { darwin: Platform.MAC, win32: Platform.WINDOWS, linux: Platform.LINUX }[process.platform];
-const target = { darwin: ["zip"], win32: ["portable"], linux: ["AppImage"] }[process.platform];
-const arch = { x64: Arch.x64, arm64: Arch.arm64 }[process.argv[2] || process.arch];
+const os = process.argv[3] === "mac" ? "darwin" : process.platform;
+const platform = { darwin: Platform.MAC, win32: Platform.WINDOWS, linux: Platform.LINUX }[os];
+const target = { darwin: ["zip"], win32: ["portable"], linux: ["AppImage"] }[os];
+const archName = process.argv[2] || process.arch;
+const arch = { x64: Arch.x64, arm64: Arch.arm64 }[archName];
 if (!platform || arch === undefined) throw Error("Unsupported desktop build target.");
 
 async function main() {
@@ -26,6 +29,31 @@ async function main() {
       description: "Generate shareable GitHub briefs.", author: "GitHub Brief Kit contributors",
       dependencies: upstream.dependencies,
     }));
+    if (os === "darwin" && process.platform !== "darwin") {
+      const { packager } = await import("@electron/packager");
+      const icon = join(stage, "desktop", "icon.icns");
+      const png = readFileSync(join(stage, "desktop", "icon.png"));
+      const header = Buffer.alloc(16);
+      header.write("icns", 0);
+      header.writeUInt32BE(png.length + 16, 4);
+      header.write("ic09", 8);
+      header.writeUInt32BE(png.length + 8, 12);
+      writeFileSync(icon, Buffer.concat([header, png]));
+      const [appDirectory] = await packager({
+        dir: stage, out: join(stage, "packaged"), platform: "darwin", arch: archName,
+        name: "GitHub Brief Kit", appBundleId: "io.github.tusanwave.githubbriefkit",
+        electronVersion: tooling.devDependencies.electron, icon, asar: true, prune: false,
+        ignore: /^\/packaged(?:\/|$)/,
+      });
+      const output = join(root, "dist/desktop");
+      mkdirSync(output, { recursive: true });
+      const archive = join(output, "GitHub-Brief-Kit-mac-" + archName + ".zip");
+      rmSync(archive, { force: true });
+      execFileSync("zip", ["-qry", archive, "GitHub Brief Kit.app"], { cwd: appDirectory });
+      execFileSync("unzip", ["-tq", archive]);
+      console.log("Created", archive);
+      return;
+    }
     await build({
       projectDir: stage,
       targets: platform.createTarget(target, arch),
