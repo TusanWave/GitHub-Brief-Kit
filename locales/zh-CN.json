@@ -1,0 +1,70 @@
+{
+  "sections": {
+    "BR": [
+      "项目简报",
+      "项目动态"
+    ],
+    "PR": [
+      "PR 进展",
+      "PR 动态"
+    ],
+    "IS": [
+      "Issues 动态",
+      "Issues 动态"
+    ],
+    "RL": [
+      "版本更新",
+      "版本更新"
+    ],
+    "OV": [
+      "项目概览",
+      "项目概览"
+    ],
+    "PI": [
+      "项目信息",
+      "项目信息"
+    ]
+  },
+  "status": {
+    "open": "开放",
+    "merged": "已合并",
+    "closed": "已关闭",
+    "prerelease": "预发行",
+    "published": "已发布"
+  },
+  "openIssues": "开放 Issue",
+  "openPulls": "开放 PR",
+  "statistics": "GitHub 统计",
+  "noResults": "当前范围暂无结果。",
+  "noNotes": "暂无更新说明。",
+  "noDescription": "仓库未填写简介。",
+  "items": {
+    "other": "{count} 项"
+  },
+  "captionCount": "海报展示 {counts}。",
+  "captionCounts": {
+    "PR": {
+      "other": "{count} 个 PR"
+    },
+    "IS": {
+      "other": "{count} 个 Issue"
+    },
+    "RL": {
+      "other": "{count} 个版本"
+    }
+  },
+  "captionSeparator": "、",
+  "help": [
+    "BR 全部简报 · BR IS RL 只选 Issues 和版本",
+    "PR [O/M/C] [数量]：开放 / 已合并 / 已关闭 PR",
+    "IS [O/C] [数量]：开放 / 已关闭 Issues",
+    "RL [数量]：版本更新",
+    "OV 项目概览 · PI 项目信息",
+    "数量 1–7 · H 帮助 · 在指令前加项目别名可切换仓库"
+  ],
+  "usage": "npm run brief -- [项目别名] [指令] --out dist",
+  "generated": "已生成 {image} 和 {caption}",
+  "invalid": "参数有误。",
+  "imageFailed": "文字已发出，海报发送失败。可以重新发送指令再试。",
+  "replyFailed": "暂时无法生成或发送简报，请稍后再试。"
+}

@@ -19,7 +19,7 @@ const issues = { items: [{
 
 test("project aliases, ranges and selected sections", () => {
   assert.deepEqual(selectCommand("<@!bot> other pr m ３", config), {
-    kind: "PR", status: "已合并", limit: 3, project: "other",
+    kind: "PR", status: "merged", limit: 3, project: "other",
   });
   assert.deepEqual(selectCommand("BR IS RL IS", config).selected, ["IS", "RL"]);
   assert.equal(selectCommand("IS M 2", config).invalid, true);
@@ -88,4 +88,31 @@ test("verified QQ callback sends text then PNG only to an allowed group", async 
   assert.match(sent[0].content, /Another Project/);
   assert.equal((await event("allowed")).status, 200);
   assert.equal(githubCalls, 1);
+});
+
+test("English and Chinese use the same status keys with localized captions", async () => {
+  for (const [locale, expected, counter] of [
+    ["en", "✅ Merged", "1 PR."],
+    ["zh-CN", "✅ 已合并", "1 个 PR。"],
+  ]) {
+    const reporter = createReporter({ ...sample, locale });
+    const report = await reporter.fetchReport(async () => Response.json(issues), { kind: "PR" });
+    assert.equal(report.sections[0].items[0].status, "merged");
+    assert(reporter.caption(report).includes(expected));
+    assert(reporter.caption(report).includes(counter));
+    assert.equal((await reporter.poster(report)).readUInt32BE(16), 640);
+  }
+});
+
+test("closed issues do not use pull-request-only search qualifiers", async () => {
+  const reporter = createReporter(sample);
+  for (const kind of ["IS", "PR"]) {
+    const scope = selectCommand(kind + " C 2", config);
+    await reporter.fetchReport(async url => {
+      const query = url.searchParams.get("q");
+      assert.match(query, /is:closed/);
+      assert.equal(query.includes("is:unmerged"), kind === "PR");
+      return Response.json({ items: [] });
+    }, scope);
+  }
 });

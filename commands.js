@@ -1,13 +1,4 @@
-const help = [
-  "BR 全部简报 · BR PR RL 只选 PR 和版本",
-  "PR [O/M/C] [数量]：开放 / 已合并 / 已关闭 PR",
-  "IS [O/C] [数量]：开放 / 已关闭 Issues",
-  "RL [数量]：版本更新",
-  "OV 项目概览 · PI 项目信息",
-  "数量 1–7 · H 帮助 · 例：node BR 切换项目",
-].join("\n");
-
-const commandStatuses = { O: "待合并", M: "已合并", C: "已关闭" };
+const commandStatuses = { O: "open", M: "merged", C: "closed" };
 
 function parseCommand(content) {
   const text = content.replace(/<@!?[^>]+>/g, "").trim().normalize("NFKC").toUpperCase();
@@ -26,7 +17,7 @@ function parseCommand(content) {
   const scope = scopes[kind].includes(args[0]) ? args.shift() : undefined;
   const [count] = args;
   if (args.length > 1 || (count && !/^[1-7]$/.test(count))) return invalid;
-  const status = kind === "IS" && scope === "O" ? "开放" : commandStatuses[scope];
+  const status = commandStatuses[scope];
   return { kind, status, limit: count ? Number(count) : kind === "RL" ? 3 : 7 };
 }
 
@@ -40,4 +31,4 @@ function selectCommand(content, config) {
   return { ...scope, project: hasAlias ? key : config.defaultProject };
 }
 
-module.exports = { help, selectCommand };
+module.exports = { selectCommand };

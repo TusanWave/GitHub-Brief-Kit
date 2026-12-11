@@ -1,5 +1,6 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { translate, format } = require("./i18n");
 const builtInFont = name => readFileSync(join(__dirname, "assets", name));
 const escape = value => String(value).replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[c]);
@@ -8,21 +9,8 @@ function short(value, limit) {
   return chars.length > limit ? chars.slice(0, limit - 1).join("") + "…" : chars.join("");
 }
 
-const statusFilters = {
-  开放: "is:open",
-  待合并: "is:open",
-  已合并: "is:merged",
-  已关闭: "is:closed is:unmerged",
-};
-
-const sections = {
-  PR: { title: "PR 进展", heading: "PR 动态", icon: "⏳" },
-  IS: { title: "Issues 动态", heading: "Issues 动态", icon: "📌" },
-  RL: { title: "版本更新", heading: "版本更新", icon: "📦" },
-  OV: { title: "项目概览", heading: "项目概览", icon: "📈" },
-  PI: { title: "项目信息", heading: "项目信息", icon: "📌" },
-};
-const brief = { title: "项目简报", heading: "项目动态", icon: "📋" };
+const icons = { BR: "📋", PR: "⏳", IS: "📌", RL: "📦", OV: "📈", PI: "📌" };
+const statusFilters = { open: "is:open", merged: "is:merged", closed: "is:closed" };
 let baseFonts;
 function defaultFonts() {
   return baseFonts ??= ["NotoSansSC-Regular.ttf", "NotoSerifSC-Regular.ttf", "NotoSerifSC-Display.ttf"].map(builtInFont);
@@ -38,7 +26,19 @@ function renderer() {
 }
 
 function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}) {
-  const { repo, name, prAuthor, theme } = project;
+  const { repo, name, prAuthor, theme, locale } = project;
+  const messages = translate(locale);
+  const sections = Object.fromEntries(Object.entries(messages.sections).map(([key, [title, heading]]) =>
+    [key, { title, heading, icon: icons[key] }]));
+  const numbers = new Intl.NumberFormat(locale);
+  const plurals = new Intl.PluralRules(locale);
+  const countLabel = (forms, count) => format(forms[plurals.select(count)] ?? forms.other, {
+    count: numbers.format(count),
+  });
+  const dates = new Intl.DateTimeFormat(locale, { timeZone: theme.timeZone, dateStyle: "medium" });
+  const times = new Intl.DateTimeFormat(locale, { timeZone: theme.timeZone, hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZoneName: "short" });
+  const labelStatus = status => messages.status[status] ?? status;
   const repoUrl = "https://github.com/" + repo;
   const cardType = { family: theme.cardFont + ", Noto Sans SC", color: "#E2EAF5", spacing: .4 };
   let background;
@@ -46,7 +46,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
     const image = readFileSync(theme.background);
     const mime = image.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")) ? "image/png"
       : image[0] === 255 && image[1] === 216 ? "image/jpeg" : null;
-    if (!mime) throw Error("背景须为 PNG 或 JPEG");
+    if (!mime) throw Error("Background must be PNG or JPEG.");
     background = "data:" + mime + ";base64," + image.toString("base64");
   }
 
@@ -72,7 +72,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
     const data = await github(fetcher, "/search/issues", {
       q: "repo:" + repo + " " + qualifiers.join(" "), sort: "updated", order: "desc", per_page: limit,
     });
-    if (data.incomplete_results || !Array.isArray(data.items)) throw new Error("GitHub 结果不完整");
+    if (data.incomplete_results || !Array.isArray(data.items)) throw new Error("Incomplete GitHub results");
     return data;
   }
 
@@ -85,11 +85,12 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
     const qualifiers = pull ? ["is:pr"] : ["is:issue"];
     if (pull && prAuthor) qualifiers.push("author:" + prAuthor);
     if (status) qualifiers.push(statusFilters[status]);
+    if (pull && status === "closed") qualifiers.push("is:unmerged");
     const { items } = await search(fetcher, qualifiers, limit);
     return items.map(item => {
       const title = plain(item.title);
       const summary = plain(String(item.body ?? "").split(/\r?\n/).find(line => line.trim() && !/^\s*(?:[#<!]|---)/.test(line)));
-      const status = item.pull_request?.merged_at ? "已合并" : item.state === "closed" ? "已关闭" : pull ? "待合并" : "开放";
+      const status = item.pull_request?.merged_at ? "merged" : item.state === "closed" ? "closed" : "open";
       const labels = pull ? "" : item.labels?.slice(0, 2).map(label => plain(label.name)).join(" / ");
       return {
         title: short(title, 72), summary: short(summary || labels || "", 85), status,
@@ -102,7 +103,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
 
   async function releases(fetcher, limit) {
     const list = await github(fetcher, "/repos/" + repo + "/releases", { per_page: 100 });
-    if (!Array.isArray(list)) throw new Error("GitHub 结果不完整");
+    if (!Array.isArray(list)) throw new Error("Incomplete GitHub results");
     return list.filter(item => !item.draft && item.published_at)
       .sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit).map(item => {
         const notes = String(item.body ?? "").replace(/<!--[^]*?-->/g, "")
@@ -113,8 +114,8 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
           .slice(0, 3).map(line => short(line, 83));
         return {
           title: short(plain(item.name) || item.tag_name, 72),
-          summary: notes[0] || "暂无更新说明",
-          notes, date: item.published_at.slice(0, 10), status: item.prerelease ? "预发行" : "已发布",
+          summary: notes[0] || messages.noNotes,
+          notes, date: dates.format(new Date(item.published_at)), status: item.prerelease ? "prerelease" : "published",
           link: repoUrl + "/releases/tag/" + encodeURIComponent(item.tag_name),
           ...contributor(item.author),
         };
@@ -136,7 +137,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
         const info = await projectInfo;
         items = [{
           title: info.full_name,
-          summary: short(plain(info.description) || "仓库未填写简介。", 145),
+          summary: short(plain(info.description) || messages.noDescription, 145),
           status: info.language || "GitHub", link: repoUrl, ...contributor(info.owner),
         }];
       } else {
@@ -145,15 +146,15 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
         ]);
         items = [
           { stats: [["Stars", info.stargazers_count], ["Forks", info.forks_count],
-            ["开放 Issue", issues.total_count], ["开放 PR", pulls.total_count]],
-            title: "Stars " + info.stargazers_count + "  ·  Forks " + info.forks_count,
-            summary: "开放 Issues " + issues.total_count + "  ·  开放 PR " + pulls.total_count,
-            status: "GitHub 统计", link: repoUrl, ...contributor(info.owner) },
+            [messages.openIssues, issues.total_count], [messages.openPulls, pulls.total_count]],
+            title: "Stars " + numbers.format(info.stargazers_count) + "  ·  Forks " + numbers.format(info.forks_count),
+            summary: messages.openIssues + " " + numbers.format(issues.total_count) + "  ·  " + messages.openPulls + " " + numbers.format(pulls.total_count),
+            status: messages.statistics, link: repoUrl, ...contributor(info.owner) },
         ];
       }
       return { kind: key, ...sections[key], items };
     }));
-    return { kind, ...(kind === "BR" ? brief : sections[kind]), sections: data };
+    return { kind, ...sections[kind], sections: data };
   }
 
   function caption(report) {
@@ -161,28 +162,28 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
     for (const section of report.sections) {
       if (report.sections.length > 1) blocks.push(section.icon + " " + section.heading);
       if (!section.items.length) {
-        blocks.push("当前范围没有可展示的" + section.heading + "。");
+        blocks.push(messages.noResults);
         continue;
       }
       const limit = section.kind === "RL" ? 3 : 4;
       for (const row of section.items.slice(0, limit)) {
-        const icon = { 已合并: "✅", 已关闭: "⚪" }[row.status] || section.icon;
+        const icon = { merged: "✅", closed: "⚪" }[row.status] || section.icon;
         const title = section.kind === "IS" ? "Issue " + row.badge : row.badge;
         const detail = section.kind === "RL"
           ? (row.notes.length ? row.notes.slice(0, report.kind === "BR" ? 2 : 3).map(note => "    • " + note) : ["    " + row.summary])
           : row.summary && !row.labels ? ["    " + row.summary] : [];
         blocks.push([
-          [icon, row.status, title, row.title, row.date].filter(Boolean).join(" ") + (row.labels ? " 🏷️ " + row.labels : ""),
+          [icon, labelStatus(row.status), title, row.title, row.date].filter(Boolean).join(" ") + (row.labels ? " 🏷️ " + row.labels : ""),
           ...detail, "    👤 " + row.user + " | 🔗 " + row.link,
         ].join("\n"));
       }
     }
     const counts = report.sections.filter(s => ["PR", "IS", "RL"].includes(s.kind));
-    if (report.kind === "PR") {
-      const rows = report.sections[0].items;
-      blocks.push("📊 海报展示 " + rows.length + " 个 PR，" + rows.filter(row => row.status === "已合并").length + " 个已合并。");
-    } else if (counts.length) blocks.push("📊 海报展示 " + counts.map(s => s.items.length + " 个" +
-      ({ PR: " PR", IS: " Issue", RL: "版本" })[s.kind]).join("、"));
+    if (counts.length) {
+      const countsText = counts.map(s => countLabel(messages.captionCounts[s.kind], s.items.length))
+        .join(messages.captionSeparator);
+      blocks.push("📊 " + format(messages.captionCount, { counts: countsText }));
+    }
     return blocks.join("\n\n");
   }
 
@@ -203,26 +204,32 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
 
 
 
+  const posterText = value => String(value).replace(/\p{Emoji_Presentation}(?:\uFE0F|\u200D)?/gu, "").trimEnd();
+
   function text(value, x, y, size, { color = "#F5F7FF", family = "Inter, Noto Sans SC", weight = 400, spacing = 0, anchor = "start" } = {}) {
     return '<text x="' + x + '" y="' + y + '" fill="' + color + '" font-size="' + size +
       '" font-family="' + escape(family) + '" font-weight="' + weight + '" letter-spacing="' + spacing + '" text-anchor="' + anchor + '">' +
-      escape(value) + '</text>';
+      escape(posterText(value)) + '</text>';
   }
 
   function wrap(value, width, maxLines) {
     const lines = [""];
     const closingPunctuation = /^[，。；：！？、）】》」』”’]/u;
     let used = 0;
-    for (const char of value) {
-      const cost = char === " " ? .36 : /[ilI1.,:|]/.test(char) ? .36 : /[MW@#]/.test(char) ? .88
-        : /^[ -~]$/.test(char) ? .64 : 1.04;
+    const charWidth = char => char === " " ? .36 : /[ilI1.,:|]/.test(char) ? .36 : /[MW@#]/.test(char) ? .88
+      : /^[ -~]$/.test(char) ? .64 : 1.04;
+    for (const char of posterText(value)) {
+      const cost = charWidth(char);
       if (used + cost > width && !(closingPunctuation.test(char) && used + cost <= width + 1.1)) {
         if (lines.length === maxLines) {
           lines[lines.length - 1] = lines.at(-1).trimEnd() + "…";
           break;
         }
-        lines.push("");
-        used = 0;
+        const word = /^(.*[ /-])([\p{Script=Latin}\d._]+)$/u.exec(lines.at(-1));
+        const carry = word && /[\p{Script=Latin}\d]/u.test(char) ? word[2] : "";
+        if (carry) lines[lines.length - 1] = word[1].trimEnd();
+        lines.push(carry);
+        used = Array.from(carry).reduce((sum, char) => sum + charWidth(char), 0);
       }
       if (!used && char === " ") continue;
       lines[lines.length - 1] += char;
@@ -230,10 +237,12 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
     }
     if (lines.length === 2 && Array.from(lines[1].trim()).length < 6) {
       const previous = Array.from(lines[0].trimEnd());
-      let split = previous.length - 6;
-      while (split > 0 && closingPunctuation.test(previous[split])) split--;
-      lines[0] = previous.slice(0, split).join("").trimEnd();
-      lines[1] = previous.slice(split).join("").trimStart() + lines[1];
+      if (/[\p{Script=Han}]/u.test(previous.slice(-6).join(""))) {
+        let split = previous.length - 6;
+        while (split > 0 && closingPunctuation.test(previous[split])) split--;
+        lines[0] = previous.slice(0, split).join("").trimEnd();
+        lines[1] = previous.slice(split).join("").trimStart() + lines[1];
+      }
     }
     return lines;
   }
@@ -258,7 +267,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
       if (section.kind === "OV") {
         for (const [i, [label, value]] of row.stats.entries()) {
           const x = 60 + i * 132;
-          content += text(Number(value).toLocaleString("en-US"), x, cursor + 34, 29,
+          content += text(numbers.format(value), x, cursor + 34, 29,
             { ...cardType, color: "#F5F7FF" });
           content += text(label, x, cursor + 59, 17, small);
         }
@@ -279,16 +288,16 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
           cursor += 26;
         }
       }
-      const metadata = [row.badge, row.status, row.date, row.user].filter(Boolean).join("   ·   ");
+      const metadata = [row.badge, labelStatus(row.status), row.date, row.user].filter(Boolean).join("   ·   ");
       content += text(wrap(metadata, 29, 1)[0], 107, cursor + 1, 16, meta);
       cursor += 23;
     }
     if (!section.items.length) {
-      content += text("当前范围暂无结果", 58, cursor + 15, 17, small);
+      content += text(messages.noResults, 58, cursor + 15, 17, small);
       cursor += 37;
     }
     const height = cursor - top + 9;
-    const count = ["PR", "IS", "RL"].includes(section.kind) ? section.items.length + " 项" : "";
+    const count = ["PR", "IS", "RL"].includes(section.kind) ? countLabel(messages.items, section.items.length) : "";
     const shape = '<rect x="36" y="' + top + '" width="568" height="' + height + '" rx="' + theme.radius + '"';
     const bevel = '<rect x="38.5" y="' + (top + 2.5) + '" width="563" height="' + (height - 5) + '" rx="' + (theme.radius - 2.5) + '"';
     const heading = composite ? text(section.heading, 58, top + 37, 22,
@@ -317,10 +326,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
       return card;
     });
     const height = cursor + 69;
-    const time = new Intl.DateTimeFormat("sv-SE", {
-      timeZone: theme.timeZone, dateStyle: "short", timeStyle: "short",
-    }).format(new Date());
-    const parts = time.split(" ");
+    const now = new Date();
     const visibleHeight = Math.min(870, height);
     const art = background
       ? '<image href="' + background + '" width="640" height="870" preserveAspectRatio="xMidYMid slice"/>'
@@ -374,8 +380,8 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
       '<use href="#backdrop"/>' +
       '<path d="M41 79h38" stroke="#CBD9EF" stroke-opacity=".5"/>' +
       text(short(name, 45), 41, 57, 19, { family: theme.brandFont + ", Noto Sans SC", weight: 700, spacing: .45 }) +
-      text(report.title, 39, 229, 60, { family: theme.titleFont + ", Noto Serif SC, Noto Sans SC", weight: 700 }) +
-      text(parts[0].replaceAll("-", " / "), 43, 285, 17, { ...cardType, color: "#D5E1F6", spacing: 1.1 }) +
+      text(report.title, 39, 229, /^[\x00-\x7f]+$/.test(report.title) ? 49 : 60, { family: theme.titleFont + ", Noto Serif SC, Noto Sans SC", weight: locale === "en" ? 400 : 700 }) +
+      text(dates.format(now), 43, 285, 17, { ...cardType, color: "#D5E1F6", spacing: 1.1 }) +
       '<g clip-path="url(#cards)"><g filter="url(#blur)">' +
       '<use href="#backdrop"/></g>' +
       '<g mask="url(#bevel)"><g filter="url(#refraction)">' +
@@ -383,7 +389,7 @@ function createReporter(project, { githubToken = process.env.GITHUB_TOKEN } = {}
       cards.map(card => card.surface + card.content).join("") +
       '<path d="M38 ' + (cursor + 15) + 'H602" stroke="#A7BCD9" stroke-opacity=".25"/>' +
       text(short("github.com/" + repo, 52), 40, cursor + 45, 16, { ...cardType, color: "#B8C9E3" }) +
-      text(parts[1], 600, cursor + 45, 16, { ...cardType, color: "#B8C9E3", anchor: "end" }) +
+      text(times.format(now), 600, cursor + 45, 16, { ...cardType, color: "#B8C9E3", anchor: "end" }) +
       '</svg>';
     const output = new render.Resvg(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Noto Sans SC" } });
     try {

@@ -7,9 +7,9 @@ const { loadConfig } = require("../config");
 function main() {
   const { CLOUDBASE_ENV, CLOUDBASE_ROUTE, QQ_APP_ID, QQ_APP_SECRET, QQ_GROUP_OPENIDS, QQ_SETUP_CODE, GITHUB_TOKEN } = process.env;
   if (!CLOUDBASE_ENV || !QQ_APP_ID || !QQ_APP_SECRET || (!QQ_GROUP_OPENIDS && !QQ_SETUP_CODE)) {
-    throw Error("请配置 CLOUDBASE_ENV、QQ_APP_ID、QQ_APP_SECRET，以及 QQ_GROUP_OPENIDS 或 QQ_SETUP_CODE");
+    throw Error("Set CLOUDBASE_ENV, QQ_APP_ID, QQ_APP_SECRET, and either QQ_GROUP_OPENIDS or QQ_SETUP_CODE.");
   }
-  if (CLOUDBASE_ROUTE && !/^\/[a-z0-9][a-z0-9/-]*$/i.test(CLOUDBASE_ROUTE)) throw Error("无效的 CLOUDBASE_ROUTE");
+  if (CLOUDBASE_ROUTE && !/^\/[a-z0-9][a-z0-9/-]*$/i.test(CLOUDBASE_ROUTE)) throw Error("Invalid CLOUDBASE_ROUTE.");
   const sourceConfig = resolve(process.env.BRIEF_CONFIG || "brief.config.json");
   const config = loadConfig(sourceConfig);
   const root = resolve(__dirname, "..");
@@ -18,7 +18,7 @@ function main() {
     const name = "githubBriefKit";
     const dir = join(stage, "functions", name);
     mkdirSync(dir, { recursive: true });
-    for (const file of ["assets", "commands.js", "config.js", "index.js", "node_modules",
+    for (const file of ["assets", "locales", "commands.js", "config.js", "i18n.js", "index.js", "node_modules",
       "package.json", "package-lock.json", "report.js", "scf_bootstrap"]) {
       cpSync(join(root, file), join(dir, file), { recursive: true });
     }
@@ -55,7 +55,7 @@ function main() {
     const output = Object.values(envVariables).reduce((text, secret) => text.replaceAll(secret, "[hidden]"),
       (result.stdout ?? "") + (result.stderr ?? ""));
     console.log(output.trim());
-    if (result.status !== 0 || !/"status"\s*:\s*"success"/.test(result.stdout)) throw Error("CloudBase 未确认部署成功");
+    if (result.status !== 0 || !/"status"\s*:\s*"success"/.test(result.stdout)) throw Error("CloudBase did not confirm a successful deployment.");
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

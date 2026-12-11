@@ -1,0 +1,54 @@
+name: Generate a brief
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "GitHub repository (owner/repo)"
+        required: true
+        default: nodejs/node
+      locale:
+        description: Brief language
+        type: choice
+        options: [en, zh-CN]
+        default: en
+      command:
+        description: "Brief command, such as BR IS RL or PR M 3"
+        required: true
+        default: BR
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate PNG and caption
+        env:
+          TARGET_REPOSITORY: ${{ inputs.repository }}
+          BRIEF_LOCALE: ${{ inputs.locale }}
+          BRIEF_COMMAND: ${{ inputs.command }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node - <<'JS'
+          const fs = require("node:fs");
+          const config = JSON.parse(fs.readFileSync("brief.example.json", "utf8"));
+          config.projects[config.defaultProject].repo = process.env.TARGET_REPOSITORY;
+          delete config.projects[config.defaultProject].name;
+          fs.writeFileSync("brief.config.json", JSON.stringify(config));
+          JS
+          npm run brief -- --locale "$BRIEF_LOCALE" -- "$BRIEF_COMMAND"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: github-brief
+          path: |
+            dist/brief.png
+            dist/caption.txt
+          if-no-files-found: error

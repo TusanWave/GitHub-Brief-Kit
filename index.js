@@ -3,10 +3,11 @@ const { createHmac, createPrivateKey, createPublicKey, sign, timingSafeEqual, ve
 const { setTimeout: delay } = require("node:timers/promises");
 const { createReporter } = require("./report");
 const { loadConfig } = require("./config");
-const { help, selectCommand } = require("./commands");
+const { translate } = require("./i18n");
+const { selectCommand } = require("./commands");
 
 function validationKey(secret) {
-  if (!secret) throw new Error("QQ 未配置");
+  if (!secret) throw new Error("Missing QQ bot secret.");
   const source = Buffer.from(secret);
   const seed = Buffer.alloc(32).fill(source);
   return createPrivateKey({
@@ -91,10 +92,11 @@ function createServer({ appId, secret, groups, config, setupCode, fetcher = fetc
 
   async function runReport(group, msgId, command) {
     const state = {};
+    const messages = translate(config.projects.get(command.project).locale);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         if (command.help) {
-          const text = command.invalid ? "参数有误。\n" + help : help;
+          const text = [...(command.invalid ? [messages.invalid] : []), ...messages.help].join("\n");
           await send(group, msgId, 1, { msg_type: 0, content: text }, await accessToken());
         } else {
           await sendReport(group, msgId, state, command);
@@ -108,8 +110,7 @@ function createServer({ appId, secret, groups, config, setupCode, fetcher = fetc
     try {
       await send(group, msgId, 3, {
         msg_type: 0,
-        content: state.textSent ? "文字已发出，海报发送失败。可以重新发送指令再试。"
-          : "暂时无法生成或发送简报，请稍后再试。",
+        content: state.textSent ? messages.imageFailed : messages.replyFailed,
       }, await accessToken());
     } catch (error) {
       console.error("QQ brief error notice failed:", safeError(error));
@@ -233,14 +234,14 @@ function createServer({ appId, secret, groups, config, setupCode, fetcher = fetc
 
 function safeError(error) {
   const message = error?.message ?? "";
-  return /^(?:QQ (?:token|upload|message \d)(?: (?:HTTP \d+(?:\/\d+)?|response(?: \d+)?))|GitHub HTTP \d+|GitHub 结果不完整)$/.test(message)
+  return /^(?:QQ (?:token|upload|message \d)(?: (?:HTTP \d+(?:\/\d+)?|response(?: \d+)?))|GitHub HTTP \d+|Incomplete GitHub results)$/.test(message)
     ? message : error?.name ?? "Error";
 }
 
 if (require.main === module) {
   const { QQ_APP_ID: appId, QQ_APP_SECRET: secret, QQ_GROUP_OPENIDS, QQ_GROUP_OPENID, QQ_SETUP_CODE, PORT = "9000" } = process.env;
   const groups = (QQ_GROUP_OPENIDS ?? QQ_GROUP_OPENID ?? "").split(",").map(group => group.trim()).filter(Boolean);
-  if (!appId || !secret || (!groups.length && !QQ_SETUP_CODE)) throw new Error("QQ 环境变量未配置");
+  if (!appId || !secret || (!groups.length && !QQ_SETUP_CODE)) throw new Error("Missing QQ bot configuration.");
   createServer({ appId, secret, groups, config: loadConfig(), setupCode: QQ_SETUP_CODE }).listen(Number(PORT), "0.0.0.0");
 }
 

@@ -1,0 +1,74 @@
+{
+  "sections": {
+    "BR": [
+      "Project Brief",
+      "Project Brief"
+    ],
+    "PR": [
+      "Pull Requests",
+      "Pull Requests"
+    ],
+    "IS": [
+      "Issues",
+      "Issues"
+    ],
+    "RL": [
+      "Release Notes",
+      "Release Notes"
+    ],
+    "OV": [
+      "Project Overview",
+      "Project Overview"
+    ],
+    "PI": [
+      "About the Project",
+      "About the Project"
+    ]
+  },
+  "status": {
+    "open": "Open",
+    "merged": "Merged",
+    "closed": "Closed",
+    "prerelease": "Pre-release",
+    "published": "Published"
+  },
+  "openIssues": "Open issues",
+  "openPulls": "Open PRs",
+  "statistics": "GitHub stats",
+  "noResults": "No results for this selection.",
+  "noNotes": "No release notes.",
+  "noDescription": "This repository has no description.",
+  "items": {
+    "other": "{count} items",
+    "one": "{count} item"
+  },
+  "captionCount": "On the poster: {counts}.",
+  "captionCounts": {
+    "PR": {
+      "other": "{count} PRs",
+      "one": "{count} PR"
+    },
+    "IS": {
+      "other": "{count} issues",
+      "one": "{count} issue"
+    },
+    "RL": {
+      "other": "{count} releases",
+      "one": "{count} release"
+    }
+  },
+  "captionSeparator": ", ",
+  "help": [
+    "BR — Project brief. Use BR IS RL for issues and releases only.",
+    "PR [O/M/C] [count] — Open, merged, or closed pull requests.",
+    "IS [O/C] [count] — Open or closed issues.",
+    "RL [count] — Release notes.",
+    "OV — Project overview. PI — Project information.",
+    "Count: 1–7. H — Help. Prefix a command with a project alias to switch repositories."
+  ],
+  "usage": "npm run brief -- [project alias] [command] --out dist",
+  "generated": "Created {image} and {caption}",
+  "invalid": "Invalid command arguments.",
+  "imageFailed": "The text was sent, but the image failed to upload. Try the command again.",
+  "replyFailed": "Couldn't generate or send the brief. Try again in a moment."
+}

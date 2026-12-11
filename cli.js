@@ -2,7 +2,8 @@ const { parseArgs } = require("node:util");
 const { mkdir, writeFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { loadConfig } = require("./config");
-const { selectCommand, help } = require("./commands");
+const { selectCommand } = require("./commands");
+const { translate, format, resolveLocale } = require("./i18n");
 const { createReporter } = require("./report");
 
 async function main() {
@@ -10,22 +11,27 @@ async function main() {
     allowPositionals: true,
     options: {
       config: { type: "string" },
+      locale: { type: "string" },
       out: { type: "string", default: "dist" },
       help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) {
-    console.log("npm run brief -- [项目别名] [指令] --out dist\n" + help);
+    const { usage, help } = translate(values.locale);
+    console.log(usage + "\n" + help.join("\n"));
     return;
   }
   const config = loadConfig(values.config);
   const scope = selectCommand(positionals.join(" ") || "BR", config);
+  const project = config.projects.get(scope?.project ?? config.defaultProject);
+  const locale = resolveLocale(values.locale ?? project.locale);
+  const messages = translate(locale);
   if (!scope || scope.help) {
-    console.log(help);
+    console.log(messages.help.join("\n"));
     if (!scope || scope.invalid) process.exitCode = 1;
     return;
   }
-  const reporter = createReporter(config.projects.get(scope.project));
+  const reporter = createReporter({ ...project, locale });
   const report = await reporter.fetchReport(fetch, scope);
   const png = await reporter.poster(report);
   await mkdir(values.out, { recursive: true });
@@ -33,7 +39,7 @@ async function main() {
     writeFile(join(values.out, "brief.png"), png),
     writeFile(join(values.out, "caption.txt"), reporter.caption(report) + "\n"),
   ]);
-  console.log("已生成 " + join(values.out, "brief.png") + " 和 " + join(values.out, "caption.txt"));
+  console.log(format(messages.generated, { image: join(values.out, "brief.png"), caption: join(values.out, "caption.txt") }));
 }
 
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

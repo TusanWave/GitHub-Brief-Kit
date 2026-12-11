@@ -1,4 +1,5 @@
 {
+  "locale": "en",
   "defaultProject": "node",
   "projects": {
     "node": {
@@ -7,7 +8,7 @@
       "sections": ["PR", "IS", "RL", "OV", "PI"],
       "limits": { "PR": 2, "IS": 2, "RL": 1 },
       "theme": {
-        "timeZone": "Asia/Shanghai",
+        "timeZone": "UTC",
         "background": null,
         "fontFiles": [],
         "titleFont": "Noto Serif SC",
